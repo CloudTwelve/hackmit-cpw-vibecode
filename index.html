@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wash Timer</title>
+
+<style>
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #dff7f5;
+    text-align: center;
+    padding: 30px;
+    transition: background 0.5s;
+  }
+
+  .pulse {
+    animation: pulseBg 1s infinite;
+  }
+
+  @keyframes pulseBg {
+    0% { background-color: #dff7f5; }
+    50% { background-color: #ccff66; }
+    100% { background-color: #dff7f5; }
+  }
+
+  .container {
+    background: white;
+    border-radius: 20px;
+    padding: 25px;
+    max-width: 350px;
+    margin: auto;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  }
+
+  .logo {
+    width: 300px;
+    height: 200px;
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    color: #00bfa6;
+  }
+
+  .time {
+    font-size: 48px;
+    margin: 15px 0;
+  }
+
+  .water {
+    font-size: 18px;
+  }
+
+  button {
+    background: #00bfa6;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    margin: 8px;
+    border-radius: 12px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .secondary {
+    background: #66ff99;
+    color: #333;
+  }
+
+  .box {
+    max-width: 350px;
+    margin: 12px auto;
+    padding: 12px;
+    border-radius: 12px;
+    background: #f4fffb;
+    text-align: left;
+  }
+
+  .label {
+    font-weight: bold;
+    color: #00bfa6;
+    margin-bottom: 5px;
+  }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <img src="/img/img.png" class="logo">
+  <h1>Wash Timer</h1>
+
+  <div class="time" id="time">00:00</div>
+  <div class="water" id="water">Water used: 0.00 L</div>
+
+  <button id="startBtn" onclick="startTimer()">Start</button>
+  <button id="stopBtn" class="secondary" onclick="stopTimer()" disabled>Stop</button>
+</div>
+
+<div class="box">
+  <div class="label">Grade</div>
+  <div id="gradeBox">Grade coming...</div>
+</div>
+
+<div class="box">
+  <div class="label">Stats</div>
+  <div id="resultBox">Waiting...</div>
+</div>
+
+<div class="box">
+  <div class="label">Message</div>
+  <div id="messageBox">...</div>
+</div>
+
+<script>
+let startTime = null;
+let interval = null;
+let messageIndex = 0;
+
+const flowRate = 6;
+const avgUse = 2;
+
+const messages = [
+  "Efficient. Responsible. You really ARE an MIT prefrosh :)",
+  "Solid performance. You've got drip.",
+  "Congrats, youre mid!",
+  "i think we wasted less water vibe coding this than you",
+  "😭 <-- he's wasting water like you.",
+  "water you even doing???",
+  "you're washed up bro. do better 😭"
+];
+
+// Simple beep sound (no file needed)
+function playBeep() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.type = "sine";
+  osc.frequency.value = 600;
+
+  osc.start();
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+  osc.stop(ctx.currentTime + 0.5);
+}
+
+function startTimer() {
+  if (interval) return; // prevent stacking
+
+  startTime = Date.now();
+  messageIndex = 0;
+
+  document.getElementById("startBtn").disabled = true;
+  document.getElementById("stopBtn").disabled = false;
+
+  document.getElementById("gradeBox").innerText = "Grade coming...";
+  document.getElementById("resultBox").innerText = "Tracking...";
+  document.getElementById("messageBox").innerText = "...";
+
+  interval = setInterval(() => {
+    let elapsed = Date.now() - startTime;
+
+    let seconds = Math.floor(elapsed / 1000);
+    let mins = Math.floor(seconds / 60);
+    seconds %= 60;
+
+    document.getElementById("time").innerText =
+      String(mins).padStart(2, '0') + ":" +
+      String(seconds).padStart(2, '0');
+
+    let waterUsed = (elapsed / 60000) * flowRate;
+
+    document.getElementById("water").innerText =
+      "Water used: " + waterUsed.toFixed(2) + " L";
+
+    if (Math.floor(elapsed / 2000) > messageIndex && messageIndex < messages.length) {
+      document.getElementById("messageBox").innerText = messages[messageIndex];
+      messageIndex++;
+
+      if (messageIndex > 2) {
+        document.body.classList.add("pulse");
+      }
+    }
+
+  }, 100);
+}
+
+function stopTimer() {
+  if (!interval) return;
+
+  clearInterval(interval);
+  interval = null;
+
+  document.body.classList.remove("pulse");
+
+  document.getElementById("startBtn").disabled = false;
+  document.getElementById("stopBtn").disabled = true;
+
+  let elapsed = Date.now() - startTime;
+  let waterUsed = (elapsed / 60000) * flowRate;
+  let percent = (waterUsed / avgUse) * 100;
+
+  let grade;
+  if (percent <= 50) grade = "S Tier 🌟";
+  else if (percent <= 80) grade = "A Tier 👍";
+  else if (percent <= 110) grade = "B Tier 😐";
+  else if (percent <= 150) grade = "C Tier 🤨";
+  else if (percent <= 200) grade = "D Tier 😬";
+  else if (percent <= 300) grade = "F Tier 💀";
+  else grade = "Diabolical 😭";
+
+  let msgIndex = Math.min(Math.floor(percent / 50), messages.length - 1);
+
+  document.getElementById("gradeBox").innerText = grade;
+
+  document.getElementById("resultBox").innerHTML =
+    `Usage: ${waterUsed.toFixed(2)} L<br>
+     Compared to average: ${percent.toFixed(0)}%`;
+
+  document.getElementById("messageBox").innerText =
+    messages[msgIndex];
+
+  playBeep(); // 🔊 sound on finish
+}
+</script>
+
+</body>
+</html>
